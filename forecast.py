@@ -5,6 +5,7 @@ Every run also makes an outlook for each of the next 365 days: Chronos-2 for the
 with the same time of year in past years, and past years alone after that. The mix was chosen by testing on past dates.
 A forecast is saved once and never changed, except that a "main" forecast made without the midnight reading
 may be replaced by one made with more readings before 9:00.
+Regions: the national forecast for the evening peak is split between nine power regions with regions_model.json.
 Clock: the grid operator's 01:00 reading is stored here as the hour starting 00:00."""
 import csv, json, os, ssl, sys, time, urllib.request, warnings
 from datetime import datetime, timedelta, timezone
@@ -17,6 +18,7 @@ WEATHER = ('https://previous-runs-api.open-meteo.com/v1/forecast?latitude=23.8&l
            '&hourly=temperature_2m,relative_humidity_2m&timezone=Asia/Dhaka&past_days=50&forecast_days=1')
 H = pd.Timedelta('1h'); CTX = 1024; START = pd.Timestamp('2022-06-01')
 MODEL = f('model') if os.path.exists(f('model', 'config.json')) else 'amazon/chronos-2'   # the version trained on our data
+REG = json.load(open(f('regions_model.json')))   # how past shortages were shared between the nine power regions
 BN = str.maketrans('০১২৩৪৫৬৭৮৯', '0123456789')
 
 
@@ -113,6 +115,23 @@ def outlook(q, y, target, now, late):
         for i, (d, v) in enumerate(list(out.items())[:42]): g.write(f'{now:%Y-%m-%d %H:%M},{d},{i + 1},' + ','.join(f'{np.mean(v[j]):.0f}' for j in range(3)) + '\n')
 
 
+def split(day, mid):
+    """Regional load shedding at the evening peak: each region's usual share of a shortage of this size, times the national forecast."""
+    h = 19 if pd.Timestamp(day).month in (11, 12, 1, 2, 3) else 20; x = float(mid[h])
+    s = np.array([np.interp(np.sqrt(x), REG['sqrt_total'], c) for c in zip(*REG['share'])])
+    return [round(float(v)) for v in x * s / s.sum()]
+
+
+def regions(F, target):
+    """Regional predictions for the saved forecasts and the next days of the outlook, for the site."""
+    out = {}; O = json.load(open(f('site', 'outlook.json')))['days']
+    for i in range(8):
+        d = f'{target + pd.Timedelta(days=i):%Y-%m-%d}'; out[d] = {'outlook': split(d, O[d][1])}
+    for z in F: out.setdefault(z['day'], {})[z['kind']] = z.get('regions') or split(z['day'], z['mid'])
+    for d, z in out.items(): m = int(d[5:7]); z['h'] = 19 if m in (11, 12, 1, 2, 3) else 20; z['use'] = REG['usual_demand'][str(m)]
+    json.dump({'data_to': REG['data_to'], 'regions': REG['regions'], 'days': out}, open(f('site', 'regions.json'), 'w'), separators=(',', ':'))
+
+
 def main():
     now = pd.Timestamp(datetime.now(timezone.utc).replace(tzinfo=None)) + pd.Timedelta('6h')
     A = collect(now); y = A.load_shedding_mw[A.index.minute == 0]; y.index = y.index - H
@@ -128,9 +147,10 @@ def main():
     Q, late = predict(target, y, last); q = Q[0]; outlook(Q, y, target, now, late)
     if have is None or (kind == 'main' and now.hour < 9 and late < have['hours_missing']):
         F = [z for z in F if z is not have] + [{'day': key, 'kind': kind, 'made': f'{now:%Y-%m-%d %H:%M}', 'last_reading': f'{last + H:%Y-%m-%d %H:%M}',
-             'hours_missing': late, 'lo': [round(float(v)) for v in q[:, 0]], 'mid': [round(float(v)) for v in q[:, 1]], 'hi': [round(float(v)) for v in q[:, 2]]}]
+             'hours_missing': late, 'lo': [round(float(v)) for v in q[:, 0]], 'mid': [round(float(v)) for v in q[:, 1]], 'hi': [round(float(v)) for v in q[:, 2]]}]; F[-1]['regions'] = split(key, F[-1]['mid'])
         F.sort(key=lambda z: (z['day'], z['kind'])); json.dump(F, open(path + '.tmp', 'w')); os.replace(path + '.tmp', path); print('saved', F[-1])
     else: print('already made; only the outlook was refreshed')
+    regions(F, target)
     day = lambda d: [None if pd.isna(v) else round(v) for v in y.reindex(pd.date_range(d, periods=24, freq='h'))]
     days = sorted({z['day'] for z in F}); act = {d: day(d) for d in days}; rec = []
     for z in F:
