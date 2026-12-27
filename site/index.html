@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hariken load shedding forecast</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 40' width='34' height='42'%3E%3Cpath d='M8 14C4 4 28 4 24 14' fill='none' stroke='%23aab3b9' stroke-width='2'/%3E%3Cpath d='M11 10h10l2 5H9z' fill='%23d11f13'/%3E%3Cpath d='M9 15h14c3 6 3 10 0 15H9c-3-5-3-9 0-15z' fill='%23ffe9b0'/%3E%3Cpath d='M16 18c4 5 4 10 0 10s-4-5 0-10z' fill='%23ff8a1f'/%3E%3Cpath d='M8 30h16l2 7H6z' fill='%23d11f13'/%3E%3C/svg%3E"><meta name="description" content="Free daily prediction of load shedding in Bangladesh, hour by hour, for any date up to a year ahead.">
+<meta name="claude:search" content="Pick any date and get a prediction of national load shedding in Bangladesh, hour by hour in MW, with a 90% range. Works up to a year ahead, with ranges that widen for later dates, and for past days shows the forecast against what really happened. One large chart, like a weather forecast for the power grid.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600&family=Inter:wght@400;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#d5dbe0,#16191c);--panel:light-dark(#fff,#1f2428);--ink:light-dark(#101214,#f1f3f4);--soft:light-dark(#4a5258,#aab3b9);--rule:light-dark(#dfe4e7,#333a40);--line:light-dark(#d11f13,#ff6a5c);--band:light-dark(#f6cbc6,#5a2a27);--real:light-dark(#101214,#f1f3f4)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+main{max-width:1100px;margin:auto;padding:24px 16px 56px}
+h1,h2{font-family:"Inter Tight",Inter,system-ui,sans-serif;font-weight:600;line-height:1.1;margin:0;text-wrap:balance}
+h1{font-size:clamp(28px,5vw,44px)}h2{font-size:22px;margin-bottom:8px}
+p{margin:8px 0;max-width:68ch}.soft{color:var(--soft)}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:22px}
+button,input{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--soft);border-radius:6px;min-height:44px;padding:0 14px}
+button{cursor:pointer}button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+:focus-visible{outline:3px solid var(--line);outline-offset:2px}
+.panel{background:var(--panel);border-radius:8px;padding:18px;margin-top:18px}
+#chart{display:block;width:100%;height:340px;touch-action:pan-y}
+#tip{min-height:26px;font-weight:600;margin:0 0 4px}
+.key{display:flex;flex-wrap:wrap;gap:6px 20px;font-size:14px;color:var(--soft)}
+.key i{display:inline-block;width:22px;height:0;border-top:3px solid var(--line);vertical-align:middle;margin-right:6px}.key i.b{height:12px;border:0;background:var(--band)}.key i.r{border-top:3px dashed var(--real)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:0 18px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th,td{padding:7px 6px;border-top:1px solid var(--rule);text-align:right}th:first-child,td:first-child{text-align:left}th{border:0;font-weight:600;font-size:14px;color:var(--soft)}
+#ask{display:block;font:600 20px/1.3 "Inter Tight",Inter,system-ui,sans-serif;margin-bottom:10px}#day{font-size:20px;min-height:52px;border:2px solid var(--ink)}#trust{border-top:1px solid var(--soft);padding-top:8px}
+#stale{background:var(--line);color:light-dark(#fff,#16191c);padding:10px 14px;border-radius:6px;font-weight:600}
+header{background:var(--ink);color:var(--bg)}header div{max-width:1100px;margin:auto;padding:12px 16px;display:flex;flex-wrap:wrap;gap:4px 22px;align-items:center}header b{font:600 22px "Inter Tight",Inter,system-ui,sans-serif;margin-right:auto}header b small{display:block;font:400 14px Inter,system-ui,sans-serif}header a{color:inherit;padding:8px 0;font-size:15px}
+.week{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px}.week button{padding:10px 6px;height:auto;text-align:center;line-height:1.35}.week b{display:block;font-size:20px}.week small{font-size:13px;color:var(--soft)}.week button[aria-pressed=true] small{color:inherit}
+.scroll{overflow-x:auto}#heat{min-width:640px}#heat td,#heat th{text-align:center;padding:9px 4px;border:2px solid var(--panel)}#heat th:first-child{text-align:left}
+section{scroll-margin-top:12px}a{color:inherit}li{margin:6px 0;max-width:68ch}ol{padding-left:22px;margin:8px 0}
+[hidden]{display:none!important}
+</style></head><body><header><div><svg viewBox="0 0 32 40" width="34" height="42" aria-hidden="true"><path d="M8 14C4 4 28 4 24 14" fill="none" stroke="#aab3b9" stroke-width="2"/><path d="M11 10h10l2 5H9z" fill="#d11f13"/><path d="M9 15h14c3 6 3 10 0 15H9c-3-5-3-9 0-15z" fill="#ffe9b0"/><path d="M16 18c4 5 4 10 0 10s-4-5 0-10z" fill="#ff8a1f"/><path d="M8 30h16l2 7H6z" fill="#d11f13"/></svg><b>Hariken <span lang="bn">হারিকেন</span><small>Bangladesh load shedding forecast</small></b><a href="#predict">Prediction</a><a href="#past">Past years</a><a href="#how">How it works</a><a href="#trust-it">Accuracy</a></div></header><main id="predict">
+<label for="day" id="ask">Which date do you want to check?</label>
+<div class="bar"><input type="date" id="day" min="2024-01-01"><button id="today">Today</button><button id="tomorrow">Tomorrow</button><button id="week">In a week</button><button id="month">In a month</button></div>
+<p id="stale" hidden></p>
+<p id="when" class="soft"></p><h1 id="title">Loading the prediction</h1><p id="sub"></p><p id="trust" hidden></p>
+<section class="panel" id="plot"><div class="bar" id="kinds" style="margin:0 0 10px" hidden><button id="k-main">Morning forecast</button><button id="k-preview">Evening preview</button></div>
+<p id="tip" aria-live="polite"></p><svg id="chart" role="img" aria-label="Hour by hour forecast"></svg>
+<div class="key"><span><i></i>Prediction</span><span><i class="b"></i>90% range</span><span id="k-real"><i class="r"></i>What really happened</span></div><p id="note" class="soft"></p></section>
+<section class="panel"><h2>The next 7 days</h2><p class="soft">Expected average load shedding, and how high it could go. Press a day to see its hours.</p><div class="week" id="weekrow"></div></section>
+<section class="panel" id="past"><h2>Load shedding since June 2022</h2><p class="soft">Average for each month in MW, across the whole country.</p><div class="scroll"><table id="heat"></table></div><p>Most load shedding comes between April and October, and winter is mostly calm. But years differ a lot: 2025 was quiet, and 2026 was the worst so far.</p></section>
+<div class="two">
+<section class="panel"><h2>Live record</h2><p class="soft">Average miss in MW for every finished day since the page went live. A saved forecast is not changed, except that the morning one is redone before 9 AM if the midnight reading arrived late.</p><div id="record"></div></section>
+<section class="panel" id="trust-it"><h2>How far ahead can you trust it?</h2><p class="soft">Average miss per hour in MW, tested on the same days, 10 June to 20 December 2026.</p><table><thead><tr><th>Date is</th><th>Miss</th><th>Inside the range</th></tr></thead><tbody id="acc"></tbody></table><p class="soft" id="accnote"></p></section></div>
+<section class="panel" id="how"><h2>How it works</h2><p>Load shedding means switching off power in some areas because there is not enough electricity to meet demand. It is measured in megawatts (MW): the demand that could not be met.</p>
+<ol><li>Twice a day, a program collects the latest hourly readings from <a href="https://erp.powergrid.gov.bd/web/generations/view_demand_supply_loadshed_bn">Power Grid Bangladesh PLC</a> and weather from <a href="https://open-meteo.com/">Open-Meteo</a>.</li><li>Chronos-2, a forecasting model trained on load shedding in Bangladesh, reads the last 43 days and predicts the next 42. From the second day on, its prediction is mixed with the same time of year in past years.</li><li>For later dates, the site shows what that time of year was usually like, because nobody knows fuel supplies months ahead.</li><li>Each finished day is compared with what really happened, in the live record above.</li></ol>
+<p><strong>What it cannot tell you:</strong> when your own area will lose power. The numbers are for the whole country. For local schedules, ask your electricity supplier.</p>
+<p class="soft">A hariken is the lantern people light when the power goes out. This is a free, independent site. It is not run by the grid operator or the government. <span id="fresh"></span></p></section>
+</main>
+<script>{
+const $=i=>document.getElementById(i),N=n=>Math.round(n).toLocaleString('en');
+const hr=h=>(h%12||12)+(h%24<12?' AM':' PM');
+const nowBD=()=>new Date(Date.now()+216e5),iso=d=>d.toISOString().slice(0,10); // shifted clock, so the UTC parts read as Bangladesh time
+const add=(s,n)=>iso(new Date(Date.parse(s+'T00:00Z')+n*864e5));
+const nice=s=>new Date(s+'T00:00Z').toLocaleDateString('en-GB',{timeZone:'UTC',weekday:'long',day:'numeric',month:'long',year:'numeric'});
+const clock=s=>{const[d,t]=s.split(' '),[h,m]=t.split(':');return hr(+h).replace(' ',(m=='00'?'':':'+m)+' ')+' on '+nice(d).split(' ').slice(1,3).join(' ')};
+let D,T={days:{}},R=null,A=[],day,kind='main',cur=null;
+const gap=(a,b)=>Math.round((Date.parse(b+'T00:00Z')-Date.parse(a+'T00:00Z'))/864e5),mean=a=>a.reduce((x,y)=>x+y,0)/a.length;
+function week(){const t=iso(nowBD());$('weekrow').replaceChildren(...[1,2,3,4,5,6,7].map(n=>{const d=add(t,n),v=T.days[d],p=D.forecasts.find(f=>f.day==d);if(!v)return'';const b=document.createElement('button');b.dataset.d=d;
+ const mid=mean(p?p.mid:v[1]),hi=mean(p?p.hi:v[2]);for(const[e,x]of[['small',new Date(d+'T00:00Z').toLocaleDateString('en-GB',{timeZone:'UTC',weekday:'short',day:'numeric',month:'short'})],['b',N(mid)+' MW'],['small','up to '+N(hi)]]){const q=document.createElement(e);q.textContent=x;b.append(q)}
+ b.onclick=()=>{kind='main';show(d);$('predict').scrollIntoView()};return b}))}
+function heat(H){const ys=[...new Set(Object.keys(H).map(k=>k.slice(0,4)))],mn=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],top=Math.max(...Object.values(H)),tb=$('heat'),row=(c,t)=>{const tr=document.createElement('tr');for(const x of c){const e=document.createElement(x.h?'th':'td');e.textContent=x.t;if(x.v!=null){const p=Math.sqrt(x.v/top);e.style.background=`rgb(${Math.round(250-p*70)},${Math.round(236-p*215)},${Math.round(232-p*215)})`;e.style.color=p>.62?'#fff':'#101214'}tr.append(e)}t.append(tr)};
+ const h=document.createElement('thead'),b=document.createElement('tbody');row([{h:1,t:'Year'},...mn.map(t=>({h:1,t}))],h);for(const y of ys)row([{h:1,t:y},...mn.map((_,i)=>{const v=H[`${y}-${String(i+1).padStart(2,'0')}`];return{t:v==null?'':N(v),v}})],b);tb.replaceChildren(h,b)}
+const find=d=>{const o={};for(const f of D.forecasts)if(f.day==d)o[f.kind]={...f,real:D.actual[d]||[]};
+ if(!o.main&&!o.preview&&T.days[d]&&d>=iso(nowBD())){const[a,b,c,p]=T.days[d];o.main={lo:a,mid:b,hi:c,past:p,real:[],ahead:gap(T.from,d)+1,far:1}}
+ if(!o.main&&!o.preview&&R?.[d]){const[a,b,c,r,x,y,z]=R[d];o.main={lo:a,mid:b,hi:c,real:r,replay:1};if(x)o.preview={lo:x,mid:y,hi:z,real:r,replay:1}}return o};
+async function show(d){day=d;$('day').value=d;const t=iso(nowBD());
+ if(d<t&&!R&&!D.forecasts.some(f=>f.day==d)){$('title').textContent='Loading that day';try{R=await load('replay.json')}catch{}if(day!=d)return}
+ const o=find(d);if(!o[kind])kind=o.main?'main':'preview';cur=o[kind]||null;
+ for(const[b,n]of[['today',0],['tomorrow',1],['week',7],['month',30]])$(b).setAttribute('aria-pressed',d==add(t,n));
+ for(const b of document.querySelectorAll('#weekrow button'))b.setAttribute('aria-pressed',b.dataset.d==d);$('plot').hidden=!cur;$('kinds').hidden=!(o.main&&o.preview);for(const k of['main','preview'])$('k-'+k).setAttribute('aria-pressed',k==kind);
+ $('when').textContent=nice(d);$('tip').textContent='';$('trust').hidden=true;
+ if(!cur){$('title').textContent=d>t?'That date is too far ahead':'No prediction for this day';
+  $('sub').textContent=d>t?`Pick a date up to ${nice($('day').max)}.`:d==t?"Today's prediction has not been made yet. It appears at about 6 AM Bangladesh time.":'Pick a date from 1 January 2024 onwards. A few days before this page went live have no prediction.';return}
+ const m=cur.mid,top=Math.max(...m),pk=m.indexOf(top),past=d<t,av=mean(m),lo=mean(cur.lo),hi=mean(cur.hi),s=[];$('k-real').hidden=!cur.real.some(v=>v!=null);
+ if(cur.far&&cur.ahead>T.model_days){$('title').textContent=hi<25?'Usually no load shedding at this time of year':`Usually between ${N(lo)} and ${N(hi)} MW at this time of year`;
+  s.push(`The middle value is ${N(av)} MW. Much depends on fuel supply, which nobody knows this far ahead.`)}
+ else if(cur.far){$('title').textContent=hi<25?'Almost no load shedding expected':av<25?`Probably little or none, but it could reach ${N(hi)} MW`:`About ${N(av)} MW, likely between ${N(lo)} and ${N(hi)}`;s.push('These are averages over the day, for the whole country.')}
+ else{$('title').textContent=top<25?(past?'Almost no load shedding was predicted':'Almost no load shedding expected'):`${past?'Predicted peak':'Peak'} of about ${N(top)} MW around ${hr(pk)}`;
+  s.push(`Average over the day: ${N(av)} MW, likely between ${N(lo)} and ${N(hi)}.`)}
+ if(cur.past)s.push(`In past years, ${cur.past[0]} of the ${cur.past[1]} days within 20 days of this date averaged 200 MW or more.`);
+ const ok=cur.real.map((v,i)=>v==null?-1:i).filter(i=>i>=0);
+ if(ok.length>21){const e=mean(ok.map(i=>Math.abs(cur.real[i]-m[i]))),n=ok.filter(i=>cur.real[i]>=cur.lo[i]&&cur.real[i]<=cur.hi[i]).length;s.push(`It missed by ${N(e)} MW on average, and ${n} of ${ok.length} hours fell inside the range.`)}
+ $('sub').textContent=s.join(' ');
+ if(cur.far){const n=cur.ahead,a=gap(t,d);$('trust').hidden=false;$('trust').textContent=(a==1?'Tomorrow: ':`${a} days ahead: `)+(n<=1?'this is as sure as the prediction gets.':a==1?'fairly rough for now. A better one appears at about 9 PM Bangladesh time.':n<=7?'fairly rough. Check again the evening before for a better one.':n<=T.model_days?'a rough guide. Look at the range, not the line, and check again closer to the day.':'a typical range, not a forecast of this particular day. Check again closer to the day.')}
+ $('note').textContent=cur.replay?(kind=='main'?'Made afterwards as a test, using only readings up to midnight as that day began.':'Made afterwards as a test, using only readings up to 6 PM the evening before.')
+  :cur.far?`Made at ${clock(T.made)}.`:`Made at ${clock(cur.made)}, using readings up to ${clock(cur.last_reading)}`+(kind=='main'&&cur.hours_missing?`. The last ${cur.hours_missing} hours before midnight were not published yet.`:'.');
+ draw()}
+function draw(){if(!cur)return;const s=$('chart'),w=s.clientWidth,h=340;if(!w)return;const l=48,r=10,t=10,b=28,rl=cur.real.filter(v=>v!=null);
+ const top=Math.max(500,...cur.hi,...rl)*1.05,st=[100,200,500,1000,2000].find(q=>top/q<=6)||2500,X=i=>l+(w-l-r)*i/23,Y=v=>h-b-(h-b-t)*v/top;let g='';
+ for(let v=0;v<=top;v+=st)g+=`<line x1="${l}" x2="${w-r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--rule)"/><text x="${l-8}" y="${Y(v)+4}" text-anchor="end">${N(v)}</text>`;
+ const step=w<560?6:3;for(let i=0;i<24;i+=step)g+=`<text x="${X(i)}" y="${h-6}" text-anchor="${i?'middle':'start'}">${hr(i)}</text>`;
+ const P=a=>a.map((v,i)=>X(i)+','+Y(v)).join(' ');
+ g+=`<polygon fill="var(--band)" points="${P(cur.hi)} ${cur.lo.map((v,i)=>X(i)+','+Y(v)).reverse().join(' ')}"/><polyline fill="none" stroke="var(--line)" stroke-width="3" stroke-linejoin="round" points="${P(cur.mid)}"/>`;
+ let run=[];const flush=()=>{if(run.length)g+=run.length>1?`<polyline fill="none" stroke="var(--real)" stroke-width="2.5" stroke-dasharray="6 4" points="${run.join(' ')}"/>`:`<circle r="3" fill="var(--real)" cx="${run[0].split(',')[0]}" cy="${run[0].split(',')[1]}"/>`;run=[]};
+ cur.real.forEach((v,i)=>v==null?flush():run.push(X(i)+','+Y(v)));flush();
+ s.setAttribute('viewBox',`0 0 ${w} ${h}`);s.innerHTML=`<g font-size="13" fill="var(--soft)">${g}</g><line id="cross" y1="${t}" y2="${h-b}" stroke="var(--soft)" visibility="hidden"/>`;
+ s.onpointermove=s.onpointerdown=e=>{const i=Math.max(0,Math.min(23,Math.round((e.clientX-s.getBoundingClientRect().left-l)/(w-l-r)*23))),c=$('cross');c.setAttribute('x1',X(i));c.setAttribute('x2',X(i));c.setAttribute('visibility','visible');
+  $('tip').textContent=`${hr(i)} to ${hr(i+1)}: ${N(cur.mid[i])} MW, range ${N(cur.lo[i])} to ${N(cur.hi[i])}`+(cur.real[i]==null?'':`, really ${N(cur.real[i])}`)};
+ s.onpointerleave=()=>{$('cross')?.setAttribute('visibility','hidden');$('tip').textContent=''}}
+const ro=new ResizeObserver(draw);ro.observe($('chart'));
+function record(){const by={};for(const r of D.record)(by[r.day]??={})[r.kind]=r;const ds=Object.keys(by).sort().reverse(),c=v=>v==null?'–':v<10?v.toFixed(1):N(v);const box=$('record');
+ if(!ds.length){box.innerHTML='<p>No finished day yet. The first result appears once a whole day of readings is in.</p>';return}
+ box.innerHTML='<table><thead><tr><th>Day</th><th>Morning</th><th>Preview</th><th>Repeating yesterday</th></tr></thead><tbody></tbody></table>';
+ for(const d of ds.slice(0,30)){const tr=document.createElement('tr');for(const v of[nice(d).split(' ').slice(1,3).join(' '),c(by[d].main?.miss),c(by[d].preview?.miss),c((by[d].main||by[d].preview).yesterday)]){const td=document.createElement('td');td.textContent=v;tr.append(td)}box.querySelector('tbody').append(tr)}}
+for(const[b,n]of[['today',0],['tomorrow',1],['week',7],['month',30]])$(b).onclick=()=>{kind='main';show(add(iso(nowBD()),n))};
+$('day').onchange=e=>{if(e.target.value){kind='main';show(e.target.value)}};for(const k of['main','preview'])$('k-'+k).onclick=()=>{kind=k;show(day)};
+const load=async u=>{const r=await fetch(u);if(!r.ok)throw Error(u);return r.json()};
+Promise.all([load('data.json'),load('outlook.json'),load('accuracy.json'),load('months.json')]).then(([d,o,a,h7])=>{D=d;T=o;week();heat(h7);$('fresh').textContent=`Last updated ${clock(d.updated)}; newest reading ${clock(d.newest_reading)}.`;
+ $('day').max=Object.keys(o.days).pop();
+ for(const row of a.rows){const tr=document.createElement('tr');for(const v of[row.label,N(row.miss),row.inside+'%']){const td=document.createElement('td');td.textContent=v;tr.append(td)}$('acc').append(tr)}$('accnote').textContent=a.note;
+ const age=(nowBD()-Date.parse(d.updated.replace(' ','T')+'Z'))/36e5;if(age>20){$('stale').hidden=false;$('stale').textContent=`This page has missed an update. It was last updated at ${clock(d.updated)}.`}
+ record();const h=location.hash.slice(1);show(/^\d{4}-\d\d-\d\d$/.test(h)?h:add(iso(nowBD()),1))}).catch(()=>{$('title').textContent='The prediction could not be loaded';$('sub').textContent='Reload the page to try again.'});
+}</script></body></html>
