@@ -101,7 +101,7 @@ def season(y, target, day, w=20):
     return np.nanquantile(z, [.05, .5, .95], axis=0).T, [int((d >= 200).sum()), len(d)]
 
 
-def outlook(q, y, target, now, late):
+def outlook(q, y, target, now, late, keep):
     out = {}
     for i in range(365):
         day = target + pd.Timedelta(days=i); s, past = season(y, target, day)
@@ -110,6 +110,7 @@ def outlook(q, y, target, now, late):
         out[f'{day:%Y-%m-%d}'] = [*[[round(float(x)) for x in v[:, j]] for j in range(3)], past]
     json.dump({'from': f'{target:%Y-%m-%d}', 'made': f'{now:%Y-%m-%d %H:%M}', 'hours_missing': late, 'model_days': len(q), 'days': out}, open(f('site', 'outlook.json'), 'w'), separators=(',', ':'))
     log = f('outlook_log.csv'); new = not os.path.exists(log)   # daily averages, kept so that later dates can be scored too
+    if not keep: return
     with open(log, 'a') as g:
         if new: g.write('made,day,days_ahead,low,middle,high\n')
         for i, (d, v) in enumerate(list(out.items())[:42]): g.write(f'{now:%Y-%m-%d %H:%M},{d},{i + 1},' + ','.join(f'{np.mean(v[j]):.0f}' for j in range(3)) + '\n')
@@ -144,8 +145,9 @@ def main():
     have = next((z for z in F if z['day'] == key and z['kind'] == kind), None)
     print('now', now, '| newest reading', A.index[-1], '| due:', kind, key, '| hours missing', late)
     if late > 24: sys.exit('STOP: the newest reading is more than a day old')
-    Q, late = predict(target, y, last); q = Q[0]; outlook(Q, y, target, now, late)
-    if have is None or (kind == 'main' and now.hour < 9 and late < have['hours_missing']):
+    due = have is None or (kind == 'main' and now.hour < 9 and late < have['hours_missing'])
+    Q, late = predict(target, y, last); q = Q[0]; outlook(Q, y, target, now, late, due)
+    if due:
         F = [z for z in F if z is not have] + [{'day': key, 'kind': kind, 'made': f'{now:%Y-%m-%d %H:%M}', 'last_reading': f'{last + H:%Y-%m-%d %H:%M}',
              'hours_missing': late, 'lo': [round(float(v)) for v in q[:, 0]], 'mid': [round(float(v)) for v in q[:, 1]], 'hi': [round(float(v)) for v in q[:, 2]]}]; F[-1]['regions'] = split(key, F[-1]['mid'])
         F.sort(key=lambda z: (z['day'], z['kind'])); json.dump(F, open(path + '.tmp', 'w')); os.replace(path + '.tmp', path); print('saved', F[-1])

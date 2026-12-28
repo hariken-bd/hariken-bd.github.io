@@ -1,10 +1,9 @@
 name: Update the forecast
-# Bangladesh time: 9:11 PM (tomorrow's preview), 6:11 AM (today's forecast), 8:11 AM (redo it if the midnight reading was late)
+# GitHub can start scheduled runs hours late, so this runs every 2 hours and forecast.py decides what is due:
+# tomorrow's preview from 6 PM Bangladesh time, today's forecast after midnight, redone before 9 AM if the midnight reading was late.
 on:
   schedule:
-    - cron: "11 15 * * *"
-    - cron: "11 0 * * *"
-    - cron: "11 2 * * *"
+    - cron: "23 */2 * * *"
   push:
     branches: [main]
   workflow_dispatch:

@@ -7,7 +7,7 @@ A free website that predicts national load shedding in Bangladesh, hour by hour,
 - `forecast.py` collects the latest readings and weather, makes the predictions, scores past ones and writes the data files in `site/`.
 - `site/` is the website. `model/` is Chronos-2 trained on hourly load shedding, temperature and humidity.
 - `regions_model.json` holds how past shortages of each size were shared between the regions, and each region's usual evening demand by month. `forecast.py` uses it to write `site/regions.json`. `site/regions_past.json` holds test predictions for past days.
-- `.github/workflows/update.yml` runs everything at 9:11 PM, 6:11 AM and 8:11 AM Bangladesh time and puts the site online. It costs nothing on a public repository.
+- `.github/workflows/update.yml` runs everything every 2 hours and puts the site online. It costs nothing on a public repository.
 
 Run it yourself: `pip install -r requirements.txt`, `python forecast.py`, then `python -m http.server -d site`.
 
